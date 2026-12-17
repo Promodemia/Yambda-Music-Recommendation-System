@@ -1,0 +1,65 @@
+{
+  "stats": {
+    "raw": 47790449,
+    "clean": 47790449,
+    "source_schema": {
+      "uid": "uint32",
+      "timestamp": "uint32",
+      "item_id": "uint32",
+      "is_organic": "uint8",
+      "played_ratio_pct": "uint16",
+      "track_length_seconds": "uint32",
+      "event_type": "dictionary<values=string, indices=int32, ordered=0>"
+    },
+    "normalized_schema": {
+      "uid": "int64",
+      "item_id": "int64",
+      "timestamp": "int64",
+      "is_organic": "int32",
+      "event_type": "string",
+      "played_ratio_pct": "int32",
+      "track_length_seconds": "int64"
+    },
+    "bytes": {
+      "normalized.parquet": 488004656,
+      "csv_stage": 448488078,
+      "processed": 309297775
+    },
+    "etl_seconds": 45.131281400012085,
+    "dataset_file": "flat/50m/multi_event.parquet",
+    "dataset_config": "flat-multievent-50m",
+    "cutoff": 22102085,
+    "train_pairs": 7495635,
+    "test_pairs": 1336690,
+    "catalog": 570027,
+    "events": {
+      "dislike": 107776,
+      "like": 881456,
+      "undislike": 21033,
+      "unlike": 312972,
+      "listen": 46467212
+    },
+    "fit_seconds": 30.4142506000062,
+    "total_seconds": 271.67768120000255
+  },
+  "metrics": {
+    "Popularity": {
+      "precision": 0.049322071571459965,
+      "recall": 0.014265780421329364,
+      "ndcg": 0.05665773945615043,
+      "hit_rate": 0.37630584574349857,
+      "users": 8998,
+      "coverage": 0.00033682615034024706,
+      "seconds": 54.430765500001144
+    },
+    "ALS": {
+      "precision": 0.08191820404534346,
+      "recall": 0.020224460866780994,
+      "ndcg": 0.08952568565563933,
+      "hit_rate": 0.5715714603245166,
+      "users": 8998,
+      "coverage": 0.0314300901536243,
+      "seconds": 99.44069090002449
+    }
+  }
+}
