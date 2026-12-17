@@ -1,0 +1,11 @@
+.env
+.venv/
+work/
+artifacts/
+smoke-artifacts/
+ranking/
+hybrid/
+__pycache__/
+.ipynb_checkpoints/
+.pytest_cache/
+.ruff_cache/

@@ -1,0 +1,14 @@
+pyspark==3.5.3
+jdk4py>=17,<18; sys_platform == "win32"
+numpy<2
+implicit==0.7.2
+catboost==1.2.10
+pandas<3
+duckdb==2.0.1
+scipy==1.15.3
+pyarrow>=16,<20
+huggingface_hub>=0.26,<2
+boto3>=1.35,<2
+matplotlib>=3.8,<4
+jupyterlab>=4,<5
+pytest>=8,<9
