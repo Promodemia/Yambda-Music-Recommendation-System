@@ -66,8 +66,8 @@ def main(smoke_rows=None, skip_upload=True):
         model.write().overwrite().save(str(OUT / "als_model"))
         metrics = {}
         for name, fn in [
-            ("Popularity", lambda: baseline(train, users)),
-            ("ALS", lambda: recommend(model, train, users)),
+            ("Popularity", lambda: baseline(train, users, catalog=catalog)),
+            ("ALS", lambda: recommend(model, train, users, catalog=catalog)),
         ]:
             t = time.perf_counter()
             pred = fn().persist(StorageLevel.DISK_ONLY)

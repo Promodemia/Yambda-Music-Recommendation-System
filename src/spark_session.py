@@ -8,7 +8,7 @@ from pyspark.sql import SparkSession
 from src.config import WORK
 
 
-def create():
+def create(*, driver_memory="12g"):
     for folder in ("scratch", "spark-events"):
         (WORK / folder).mkdir(parents=True, exist_ok=True)
     builder = SparkSession.builder
@@ -48,7 +48,7 @@ def create():
     return (
         builder.master("local[6]")
         .appName("Yambda50M")
-        .config("spark.driver.memory", "12g")
+        .config("spark.driver.memory", driver_memory)
         .config("spark.sql.shuffle.partitions", "96")
         .config("spark.local.dir", os.path.relpath(WORK / "scratch"))
         .config("spark.ui.enabled", "true")
