@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<title>Yambda 50M · новые треки</title>
+<style>
+  body { font: 17px/1.5 system-ui, sans-serif; max-width: 1000px; margin: 0 auto; padding: 16px; color: #1a1a1a; }
+  h1 { font-size: 26px; }
+  h2 { border-bottom: 1px solid #ddd; padding-bottom: 4px; margin-top: 32px; }
+  img { max-width: 100%; height: auto; border: 1px solid #eee; border-radius: 6px; }
+  table { border-collapse: collapse; width: 100%; margin: 12px 0; }
+  th, td { border: 1px solid #ccc; padding: 8px 12px; text-align: left; }
+  th { background: #f2f5f8; }
+  .caption { color: #555; font-size: 14px; margin: 6px 0 20px; }
+  .note { background: #f8f9fa; border-left: 4px solid #5083bd; padding: 10px 14px; margin: 16px 0; }
+  code { background: #eef1f4; padding: 1px 5px; border-radius: 4px; }
+  .dag { font-family: ui-monospace, monospace; white-space: pre; background: #fafbfc; border: 1px solid #eee; padding: 12px; overflow-x: auto; }
+</style>
+
+<h1>Yambda 50M · рекомендации новых треков</h1>
+
+<p>
+  Событий в наборе: <strong>47 790 449</strong>.
+  Слушателей в тесте: <strong>8 998</strong>.
+  Граница «история / тест»: <strong>22 102 085</strong>.
+  В обучении 7 495 635 пар «слушатель — трек» и 570 027 треков;
+  в тесте 1 336 690 новых положительных пар.
+</p>
+
+<h2>Сравнение четырёх моделей</h2>
+<img src="comparison.png" alt="Сравнение Precision@20 и NDCG@20 для четырёх моделей">
+<p class="caption">
+  <strong>Precision@20</strong> — доля попаданий среди 20 выданных треков (знаменатель всегда 20).
+  <strong>NDCG@20</strong> — качество ранжирования: попадания ближе к началу списка дают больший вклад.
+  Гибрид обходит Spark ALS по точности на 7,48 п.&nbsp;п., но при этом покрывает меньшую часть каталога:
+  покрытие снижается с 3,14% (ALS) до 2,24% (гибрид).
+</p>
+
+<table>
+  <tr><th>Модель</th><th>Precision@20</th><th>NDCG@20</th><th>Попаданий из 20</th><th>Покрытие каталога</th></tr>
+  <tr><td>Popularity</td><td>4,93%</td><td>0,0567</td><td>0,99</td><td>0,034%</td></tr>
+  <tr><td>Spark ALS</td><td>8,19%</td><td>0,0895</td><td>1,64</td><td>3,14%</td></tr>
+  <tr><td>User-KNN</td><td>12,26%</td><td>0,1416</td><td>2,45</td><td>—</td></tr>
+  <tr><td>Гибрид</td><td>15,67%</td><td>0,1776</td><td>3,13</td><td>2,24%</td></tr>
+</table>
+
+<p class="caption">
+  Источники чисел: <code>artifacts/results.json</code> (Popularity, ALS),
+  <code>ranking/metrics.json</code> (User-KNN, поле <code>test[0]</code>),
+  <code>hybrid/metrics.json</code> (гибрид). Прочерк — показатель не измерялся для этой модели.
+</p>
+
+<h2>Распределение событий</h2>
+<img src="events.png" alt="Распределение типов событий">
+<p class="caption">
+  Прослушивания составляют 97,23% событий. Положительным сигналом считаются лайк
+  или прослушивание более 50% трека.
+</p>
+
+<h2>Граф стадий Spark</h2>
+<div class="note">
+  Интерактивный граф стадий (<code>dag.png</code>) строится скриптом <code>summary.py</code>
+  из журнала <code>work/spark-events</code> только после полного запуска. В чистом репозитории
+  этот журнал не сохранён, поэтому здесь приведена задокументированная структура задания № 23
+  из отчёта (Рис.&nbsp;3): стадия 39 передаёт данные стадиям 41 и 42, обе сходятся в стадии 43.
+</div>
+<div class="dag">Стадия 39 (9 задач) ──> Стадия 41 (96 задач) ──┐
+                          └─> Стадия 42 (96 задач) ──> Стадия 43 (6 задач)</div>
+
+<p class="caption">
+  Полный текст отчёта — в <code>reports/Yambda_50M_Group6.pdf</code>;
+  методика и инструкции по запуску — в <code>README.md</code>.
+</p>

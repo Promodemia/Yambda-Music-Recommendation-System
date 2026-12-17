@@ -17,8 +17,8 @@ py -3.11 -m venv .venv
 
 | Команда | Результат |
 |---|---|
-| `.\run.bat` или двойной щелчок | Все модели и общий [дашборд](artifacts/dashboard.html) |
-| `.\run.bat --base` | Spark: Popularity и ALS, только базовый дашборд |
+| `.\run.bat` или двойной щелчок | Все модели; общий дашборд `artifacts/dashboard.html` |
+| `.\run.bat --base` | Spark: Popularity и ALS; базовый дашборд `artifacts/dashboard.html` |
 | `.\run.bat --smoke-rows 100000` | Первые 100 тыс. событий, отдельный smoke-artifacts |
 | `.\run.bat --ranking` | User-KNN, четыре варианта на валидации |
 | `.\run.bat --hybrid` | Обучение и оценка гибрида |
@@ -31,6 +31,22 @@ Java 17 поставляется через jdk4py. На этом ПК испо�
 Не запускайте два полных прохода одновременно. Повторный запуск заменяет результаты
 соответствующего режима. После отдельных запусков всех моделей сводку можно собрать
 командой `.\.venv\Scripts\python.exe summary.py`. При ошибке запуск останавливается.
+
+## Дашборды и просмотр результатов без обучения
+
+Различаются два дашборда:
+
+- **Базовый** формирует `src/visualization.py` при `.\run.bat --base` и пишет в
+  `artifacts/dashboard.html`: графики `metrics.png` и `events.png` для Popularity и ALS.
+- **Общий** собирает `summary.py` из `artifacts/results.json`, `ranking/metrics.json` и
+  `hybrid/metrics.json` и пишет в `artifacts/dashboard.html`: сравнение Precision@20 и
+  NDCG@20 всех четырёх моделей, таблицу и распределение событий.
+
+`artifacts/dashboard.html`, `artifacts/dag.png`, `artifacts/metrics.png` и содержимое
+`work/` создаются только после запуска и в чистый клон не входят, поэтому ссылка на
+`artifacts/dashboard.html` до первого прогона не открывается. Чтобы посмотреть готовый
+результат без обучения, откройте зафиксированный [дашборд](reports/dashboard/index.html) —
+самодостаточный HTML с локальными изображениями и подписями в папке `reports/dashboard/`.
 
 ## Архитектура и хранение
 
@@ -167,9 +183,10 @@ k, пропущенные позиции считаются промахами. 
 
 Сравнение: [график](artifacts/comparison.png), [события](artifacts/events.png),
 [базовые модели](artifacts/results.json), [User-KNN](ranking/metrics.json),
-[гибрид](hybrid/metrics.json). Время ranker_fit_seconds не включает генерацию
-кандидатов. Локальный запуск не создаёт платных облачных ресурсов; стоимость
-электричества без измерений не оценивалась.
+[гибрид](hybrid/metrics.json). Готовый сводный [дашборд](reports/dashboard/index.html)
+доступен без обучения. Время ranker_fit_seconds не включает генерацию кандидатов.
+Локальный запуск не создаёт платных облачных ресурсов; оценка стоимости электричества
+в отчёте приведена как сценарий (фактическое потребление не измеряли).
 
 Опционально: для локального объектного хранения настройте AWS_ACCESS_KEY_ID
 и AWS_SECRET_ACCESS_KEY в окружении, выполните `docker compose up -d`,

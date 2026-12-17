@@ -14,9 +14,9 @@ def read(path):
     return json.loads(path.read_text(encoding="utf-8"))
 
 
-def spark_graph():
+def spark_graph(events_dir=ROOT / "work/spark-events", out=OUT):
     # Show one branched job from the latest completed full Spark run.
-    logs = (ROOT / "work/spark-events").glob("local-*")
+    logs = events_dir.glob("local-*")
     for path in sorted(logs, key=lambda p: p.stat().st_mtime, reverse=True):
         if path.suffix or not path.is_file():
             continue
@@ -44,7 +44,7 @@ def spark_graph():
                     xy = points[sid]
                     ax.text(
                         *xy,
-                        f"Stage {sid}\\n{stage['Number of Tasks']} задач",
+                        f"Stage {sid}\n{stage['Number of Tasks']} задач",
                         ha="center",
                         va="center",
                         bbox={"boxstyle": "round", "fc": "#d5efef"},
@@ -66,17 +66,17 @@ def spark_graph():
                     title=f"Spark DAG · {path.name} · Job {job['Job ID']}",
                 )
                 ax.axis("off")
-                fig.savefig(OUT / "dag.png", dpi=150)
+                fig.savefig(out / "dag.png", dpi=150)
                 plt.close(fig)
                 return '<h2>Пример графа стадий Spark</h2><img src="dag.png" alt="DAG">'
     return ""
 
 
-def report():
-    base = read(OUT / "results.json")
+def report(root=ROOT, out=OUT):
+    base = read(out / "results.json")
     models = base["metrics"]
-    models["User-KNN"] = read(ROOT / "ranking/metrics.json")["test"][0]
-    models["Hybrid"] = read(ROOT / "hybrid/metrics.json")
+    models["User-KNN"] = read(root / "ranking/metrics.json")["test"][0]
+    models["Hybrid"] = read(root / "hybrid/metrics.json")
     if (
         base["stats"]["cutoff"] != CUTOFF
         or len({m["users"] for m in models.values()}) != 1
@@ -92,13 +92,13 @@ def report():
         ax.bar_label(bars, fmt="%.4f", padding=4)
         ax.margins(x=0.28)
         ax.set_title(key.upper() + "@20")
-    fig.savefig(OUT / "comparison.png", dpi=150)
+    fig.savefig(out / "comparison.png", dpi=150)
     plt.close(fig)
     rows = "".join(
         f"<tr><td>{name}</td><td>{m['precision']:.2%}</td><td>{m['ndcg']:.4f}</td></tr>"
         for name, m in models.items()
     )
-    (OUT / "dashboard.html").write_text(
+    (out / "dashboard.html").write_text(
         f"""<!doctype html><meta charset="utf-8">
     <title>Yambda 50M</title><style>body{{font:18px system-ui;max-width:1000px;margin:auto}}
     img{{max-width:100%}}td,th{{padding:8px 18px;text-align:left}}</style>
@@ -106,10 +106,10 @@ def report():
     <p>Событий: {base["stats"]["raw"]:,}. Пользователей в тесте: {models["ALS"]["users"]:,}.</p>
     <img src="comparison.png" alt="Сравнение моделей">
     <table><tr><th>Модель</th><th>Precision@20</th><th>NDCG@20</th></tr>{rows}</table>
-    <h2>События</h2><img src="events.png" alt="Распределение событий">{spark_graph()}""",
+    <h2>События</h2><img src="events.png" alt="Распределение событий">{spark_graph(events_dir=root / "work/spark-events", out=out)}""",
         encoding="utf-8",
     )
-    print(OUT / "dashboard.html")
+    print(out / "dashboard.html")
 
 
 if __name__ == "__main__":

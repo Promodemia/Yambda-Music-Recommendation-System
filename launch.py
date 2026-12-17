@@ -38,11 +38,17 @@ def plan(args):
     return [base, ["tune.py"], ["hybrid.py"], ["summary.py"]]
 
 
-if __name__ == "__main__":
-    for step in plan(sys.argv[1:]):
+def run(steps, runner=subprocess.run):
+    """Run steps in order and stop at the first non-zero exit code."""
+    for step in steps:
         print("Running:", *step, flush=True)
-        status = subprocess.run(
+        status = runner(
             [sys.executable, "-u", *step], cwd=ROOT, check=False
         ).returncode
         if status:
-            sys.exit(status)
+            return status
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(run(plan(sys.argv[1:])))
