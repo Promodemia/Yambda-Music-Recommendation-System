@@ -6,11 +6,10 @@ from time import perf_counter
 
 import duckdb
 from pyspark import StorageLevel
-from pyspark.sql import functions as F
 
 from src.config import CUTOFF, SEED, WORK, K
 from src.download import download
-from src.evaluate import evaluate
+from src.evaluate import check_predictions, evaluate
 from src.features import split
 from src.spark_session import create
 from src.train import baseline, fit, recommend
@@ -39,28 +38,6 @@ def prepare_cohort(source, target, n_users):
                    played_ratio_pct::INTEGER AS played_ratio_pct
             FROM events SEMI JOIN cohort USING (uid)
         """).write_parquet(str(target))
-
-
-def check_predictions(pred, train):
-    """Fail before scoring if a user sees a known item or an invalid list."""
-    repeats = pred.join(train, ["uid", "item_id"], "left_semi").limit(1)
-    if repeats.count():
-        raise ValueError("Recommendations overlap with training positives")
-    invalid = (
-        pred.groupBy("uid")
-        .agg(
-            F.count("*").alias("n"),
-            F.countDistinct("item_id").alias("items"),
-            F.countDistinct("rank").alias("ranks"),
-            F.min("rank").alias("first_rank"),
-            F.max("rank").alias("last_rank"),
-        )
-        .filter(
-            f"n != items OR n != ranks OR first_rank != 1 OR last_rank != n OR n > {K}"
-        )
-    )
-    if invalid.limit(1).count():
-        raise ValueError("Duplicate items or invalid recommendation ranks")
 
 
 def compare(events):

@@ -3,6 +3,44 @@ from pyspark.sql import functions as F
 from src.config import K
 
 
+def check_predictions(pred, train):
+    """Validate all lists once, before scoring any cutoff or saving predictions.
+
+    Both callers persist pred. Users with zero recommendations have no group
+    here and are still counted by evaluate's left join from the test audience.
+    """
+    known = train.select("uid", "item_id").withColumn("_seen", F.lit(1))
+    lists = (
+        pred.select("uid", "item_id", "rank")
+        .join(known, ["uid", "item_id"], "left")
+        .groupBy("uid")
+        .agg(
+            F.max("_seen").alias("seen"),
+            F.count("*").alias("n"),
+            F.count("item_id").alias("items"),
+            F.count("rank").alias("ranked"),
+            F.size(F.collect_set("item_id")).alias("distinct_items"),
+            F.sort_array(F.collect_set("rank")).alias("ranks"),
+        )
+    )
+    n = F.col("n")
+    # Each valid list is bounded by K. Comparing the complete rank set with
+    # 1..n also catches duplicates and fractional ranks with valid endpoints.
+    reason = (
+        F.when(
+            F.col("uid").isNull() | (F.col("items") != n) | (F.col("ranked") != n),
+            "NULL in uid, item_id or rank",
+        )
+        .when(F.col("seen") == 1, "Recommendations overlap with training positives")
+        .when(n > K, f"More than {K} recommendations for one user")
+        .when(F.col("distinct_items") != n, "Duplicate recommended items")
+        .when(F.col("ranks") != F.sequence(F.lit(1), n.cast("int")), "Invalid ranks")
+    )
+    error = lists.select(reason.alias("reason")).where("reason IS NOT NULL").first()
+    if error is not None:
+        raise ValueError(error.reason)
+
+
 def evaluate(pred, truth, catalog, k=K):
     """Score ranks 1..k on the test audience, including users with no predictions.
 
