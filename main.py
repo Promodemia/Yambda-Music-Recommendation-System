@@ -7,7 +7,7 @@ from pyspark import StorageLevel
 from src.config import CUTOFF, DATASET_CONFIG, DATASET_FILE, WORK
 from src.config import OUT as BASE_OUT
 from src.download import download
-from src.evaluate import evaluate
+from src.evaluate import check_predictions, evaluate
 from src.features import split
 from src.preprocessing import etl
 from src.spark_session import create
@@ -71,11 +71,13 @@ def main(smoke_rows=None, skip_upload=True):
         ]:
             t = time.perf_counter()
             pred = fn().persist(StorageLevel.DISK_ONLY)
-            pred.count()
-            metrics[name] = evaluate(pred, truth, catalog)
-            metrics[name]["seconds"] = time.perf_counter() - t
-            pred.write.mode("overwrite").parquet(str(OUT / name))
-            pred.unpersist()
+            try:
+                check_predictions(pred, train)
+                metrics[name] = evaluate(pred, truth, catalog)
+                metrics[name]["seconds"] = time.perf_counter() - t
+                pred.write.mode("overwrite").parquet(str(OUT / name))
+            finally:
+                pred.unpersist()
         stats["total_seconds"] = time.perf_counter() - start
         (OUT / "results.json").write_text(
             json.dumps({"stats": stats, "metrics": metrics}, indent=2), encoding="utf-8"
