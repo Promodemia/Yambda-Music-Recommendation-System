@@ -1,6 +1,7 @@
 """Temporal validation and final user-neighbour ranking on Yambda 50M."""
 
 import json
+import time
 
 import duckdb
 import numpy as np
@@ -151,7 +152,13 @@ def experiment(cut, end, choices, final=False):
     return results
 
 
+def select_best(trials):
+    assert len(trials) == 4 and all(m["users"] == 7645 for m in trials)
+    return max(trials, key=lambda m: m["precision"] + m["ndcg"])
+
+
 if __name__ == "__main__":
+    started = time.perf_counter()
     trials = experiment(
         VALID,
         TEST,
@@ -162,7 +169,7 @@ if __name__ == "__main__":
             (0.25, 6, 2, 1.8, 1.5),
         ],
     )
-    best = max(trials, key=lambda m: m["precision"] + m["ndcg"])
+    best = select_best(trials)
     test = experiment(TEST, 26000001, [best["params"]], True)
     db.read_parquet(str(SAVE / "top20.parquet")).create_view("pred")
     check = db.sql("""
@@ -172,6 +179,7 @@ if __name__ == "__main__":
     """).fetchall()[0]
     assert check[:4] == (8998 * K, 8998 * K, 8998, 0), check
     assert np.isclose(check[4] / check[0], test[0]["precision"])
+    elapsed = time.perf_counter() - started
     (SAVE / "metrics.json").write_text(
-        json.dumps({"validation": trials, "test": test}, indent=2)
+        json.dumps({"validation": trials, "test": test, "user_knn_seconds": elapsed}, indent=2)
     )
