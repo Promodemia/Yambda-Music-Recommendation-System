@@ -5,13 +5,13 @@ from pyspark.sql import functions as F
 from src.config import ALS_CANDIDATE_MULTIPLIER, ALS_MIN_CANDIDATES, SEED, K
 
 
-def fit(train):
+def fit(train, *, rank=32):
     return ALS(
         userCol="uid",
         itemCol="item_id",
         ratingCol="rating",
         implicitPrefs=True,
-        rank=32,
+        rank=rank,
         maxIter=10,
         regParam=0.1,
         alpha=10,
@@ -22,11 +22,14 @@ def fit(train):
     ).fit(train)
 
 
-def recommend(model, train, users):
-    catalog = train.select("item_id").distinct().count()
-    candidate_count = min(
-        catalog, max(K * ALS_CANDIDATE_MULTIPLIER, ALS_MIN_CANDIDATES)
-    )
+def _candidate_count(train, catalog):
+    if catalog is None:
+        catalog = train.select("item_id").distinct().count()
+    return min(catalog, max(K * ALS_CANDIDATE_MULTIPLIER, ALS_MIN_CANDIDATES))
+
+
+def recommend(model, train, users, *, catalog=None):
+    candidate_count = _candidate_count(train, catalog)
     candidates = (
         model.recommendForUserSubset(users, candidate_count)
         .select("uid", F.explode("recommendations").alias("r"))
@@ -46,11 +49,8 @@ def top_unseen(candidates, train):
     )
 
 
-def baseline(train, users):
-    catalog = train.select("item_id").distinct().count()
-    candidate_count = min(
-        catalog, max(K * ALS_CANDIDATE_MULTIPLIER, ALS_MIN_CANDIDATES)
-    )
+def baseline(train, users, *, catalog=None):
+    candidate_count = _candidate_count(train, catalog)
     popular = (
         train.groupBy("item_id")
         .agg(F.count("*").alias("score"))

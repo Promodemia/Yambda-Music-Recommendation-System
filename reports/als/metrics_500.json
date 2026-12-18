@@ -1,0 +1,137 @@
+{
+  "stats": {
+    "cutoff": 22102085,
+    "events": 2207704,
+    "train_pairs": 331705,
+    "test_pairs": 47786,
+    "test_users": 449,
+    "catalog": 106688,
+    "seed": 42
+  },
+  "models": {
+    "Popularity": {
+      "fit_seconds": null,
+      "at_k": {
+        "5": {
+          "precision": 0.06369710467706009,
+          "recall": 0.007269730764045309,
+          "ndcg": 0.06934207648127329,
+          "hit_rate": 0.19376391982182628,
+          "total_hits": 143,
+          "mean_length": 5.0,
+          "full_list_rate": 1.0,
+          "users": 449,
+          "coverage": 0.00046865626874625075
+        },
+        "10": {
+          "precision": 0.058129175946547894,
+          "recall": 0.012973545975219786,
+          "ndcg": 0.06509698498087794,
+          "hit_rate": 0.27616926503340755,
+          "total_hits": 261,
+          "mean_length": 10.0,
+          "full_list_rate": 1.0,
+          "users": 449,
+          "coverage": 0.0007029844031193761
+        },
+        "20": {
+          "precision": 0.04922048997772831,
+          "recall": 0.019001917510412095,
+          "ndcg": 0.05829298086804378,
+          "hit_rate": 0.36971046770601335,
+          "total_hits": 442,
+          "mean_length": 20.0,
+          "full_list_rate": 1.0,
+          "users": 449,
+          "coverage": 0.0011528944211157768
+        }
+      }
+    },
+    "ALS-16": {
+      "fit_seconds": 16.286,
+      "at_k": {
+        "5": {
+          "precision": 0.07126948775055675,
+          "recall": 0.005474703265217623,
+          "ndcg": 0.07153363214216642,
+          "hit_rate": 0.24944320712694878,
+          "total_hits": 160,
+          "mean_length": 5.0,
+          "full_list_rate": 1.0,
+          "users": 449,
+          "coverage": 0.010638497300539892
+        },
+        "10": {
+          "precision": 0.06614699331848553,
+          "recall": 0.009652133455758905,
+          "ndcg": 0.06887396299875331,
+          "hit_rate": 0.3429844097995546,
+          "total_hits": 297,
+          "mean_length": 10.0,
+          "full_list_rate": 1.0,
+          "users": 449,
+          "coverage": 0.017724580083983203
+        },
+        "20": {
+          "precision": 0.05902004454342987,
+          "recall": 0.016701416320067566,
+          "ndcg": 0.06465173564947167,
+          "hit_rate": 0.48775055679287305,
+          "total_hits": 530,
+          "mean_length": 20.0,
+          "full_list_rate": 1.0,
+          "users": 449,
+          "coverage": 0.02833495800839832
+        }
+      }
+    },
+    "ALS-32": {
+      "fit_seconds": 16.516,
+      "at_k": {
+        "5": {
+          "precision": 0.08552338530066815,
+          "recall": 0.005303804703893116,
+          "ndcg": 0.0920106514953509,
+          "hit_rate": 0.27839643652561247,
+          "total_hits": 192,
+          "mean_length": 5.0,
+          "full_list_rate": 1.0,
+          "users": 449,
+          "coverage": 0.011819511097780445
+        },
+        "10": {
+          "precision": 0.07349665924276169,
+          "recall": 0.010958192072555537,
+          "ndcg": 0.08218780749165247,
+          "hit_rate": 0.3741648106904232,
+          "total_hits": 330,
+          "mean_length": 10.0,
+          "full_list_rate": 1.0,
+          "users": 449,
+          "coverage": 0.01919616076784643
+        },
+        "20": {
+          "precision": 0.06959910913140313,
+          "recall": 0.01979833731647399,
+          "ndcg": 0.07820124845217569,
+          "hit_rate": 0.5211581291759465,
+          "total_hits": 625,
+          "mean_length": 19.975501113585747,
+          "full_list_rate": 0.9955456570155902,
+          "users": 449,
+          "coverage": 0.029994001199760048
+        }
+      }
+    }
+  },
+  "source": {
+    "repo": "yandex/yambda",
+    "revision": "4dcfdd370180347ac75f6ece07d76cac196e3da4",
+    "file": "flat/50m/multi_event.parquet",
+    "size_bytes": 384465869
+  },
+  "cohort": {
+    "users": 500,
+    "order": "md5(CAST(uid AS VARCHAR)), uid"
+  }
+}
