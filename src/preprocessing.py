@@ -19,7 +19,8 @@ FIELDS = [
 
 
 def etl(spark, source, limit=None, out=OUT):
-    # Arrow batches normalize unsigned and dictionary types before Spark reads them.
+    # Explicit Arrow schema normalizes unsigned and dictionary source types to
+    # signed integers and strings before Spark reads the Parquet file.
     arrow_schema = pa.schema([(n, a) for n, a, _ in FIELDS])
     source_schema = pq.ParquetFile(source).schema_arrow
     missing = sorted(set(arrow_schema.names) - set(source_schema.names))
@@ -27,6 +28,8 @@ def etl(spark, source, limit=None, out=OUT):
         raise ValueError(f"50M source is missing required columns: {missing}")
     base = WORK / "smoke" if limit else WORK
     base.mkdir(exist_ok=True)
+    # Snappy is fast for this temporary normalized copy; the final processed
+    # Parquet below uses ZSTD for smaller storage.
     normalized = base / "normalized.parquet"
     with pq.ParquetWriter(normalized, arrow_schema, compression="snappy") as writer:
         for batch in pq.ParquetFile(source).iter_batches(
@@ -56,24 +59,33 @@ def etl(spark, source, limit=None, out=OUT):
         .withColumn("item_id", F.col("item_id").cast("int"))
         .withColumn("time_bucket", F.floor(F.col("timestamp") / 120960).cast("long"))
     )
+    # clean is counted, inspected in the plan and written to CSV; caching avoids
+    # rebuilding its filter/cast plan and spills to disk if memory is tight.
     clean.persist(StorageLevel.MEMORY_AND_DISK)
-    counts = {
-        "raw": raw.count(),
-        "clean": clean.count(),
-        "source_schema": {field.name: str(field.type) for field in source_schema},
-        "normalized_schema": {field.name: str(field.type) for field in arrow_schema},
-    }
-    (out / "etl_plan.txt").write_text(
-        clean._jdf.queryExecution().toString(), encoding="utf-8"
-    )
-    # Format conversion is explicit: compressed CSV staging, then partitioned Parquet.
-    csv = base / "csv_stage"
-    clean.write.mode("overwrite").option("header", True).option(
-        "compression", "gzip"
-    ).csv(str(csv))
-    clean.unpersist()
-    stage = spark.read.schema(clean.schema).option("header", True).csv(str(csv))
+    try:
+        counts = {
+            "raw": raw.count(),
+            "clean": clean.count(),
+            "source_schema": {field.name: str(field.type) for field in source_schema},
+            "normalized_schema": {field.name: str(field.type) for field in arrow_schema},
+        }
+        (out / "etl_plan.txt").write_text(
+            clean._jdf.queryExecution().toString(), encoding="utf-8"
+        )
+        # Format conversion is explicit: gzip CSV is a demonstration staging
+        # format; the model reads the final ZSTD Parquet, not this CSV.
+        csv = base / "csv_stage"
+        clean.write.mode("overwrite").option("header", True).option(
+            "compression", "gzip"
+        ).csv(str(csv))
+    finally:
+        clean.unpersist()
+    clean_schema = clean.schema
+    stage = spark.read.schema(clean_schema).option("header", True).csv(str(csv))
     dest = base / "processed"
+    # 96 is the number of shuffle partitions in repartition. partitionBy writes
+    # one directory per distinct time_bucket value, not 96 directories. A
+    # filter on timestamp alone does not prune these time_bucket directories.
     stage.repartition(96, "time_bucket").write.mode("overwrite").option(
         "compression", "zstd"
     ).partitionBy("time_bucket").parquet(str(dest))
